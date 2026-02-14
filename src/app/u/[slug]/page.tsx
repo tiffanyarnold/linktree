@@ -9,8 +9,8 @@ interface PageProps {
   params: { slug: string };
 }
 
-export default function PublicProfilePage({ params }: PageProps) {
-  const profile = getProfile(params.slug);
+export default async function PublicProfilePage({ params }: PageProps) {
+  const profile = await getProfile(params.slug);
 
   if (!profile) {
     notFound();

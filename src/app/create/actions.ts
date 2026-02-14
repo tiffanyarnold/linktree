@@ -49,7 +49,7 @@ export async function createProfileAction(
     return { success: false, errors: { slug: slugError } };
   }
 
-  if (isSlugTaken(slug)) {
+  if (await isSlugTaken(slug)) {
     return {
       success: false,
       errors: { slug: "This slug is already taken. Try another one!" },
@@ -77,9 +77,10 @@ export async function createProfileAction(
 
   // Create profile
   try {
-    createProfile(display_name.trim(), slug, links);
+    await createProfile(display_name.trim(), slug, links);
     return { success: true, slug };
-  } catch {
+  } catch (error) {
+    console.error("Profile creation error:", error);
     return {
       success: false,
       errors: { general: "Something went wrong. Please try again." },

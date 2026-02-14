@@ -1,90 +1,77 @@
 import { Profile } from "./types";
-import fs from "fs";
-import path from "path";
+import { getSupabaseServiceClient } from "./supabase";
 
-// File-based JSON store for profiles (persists between requests)
-const DATA_FILE = path.join(process.cwd(), "profiles-data.json");
+export async function getProfile(slug: string): Promise<Profile | null> {
+  const supabase = getSupabaseServiceClient();
+  const { data, error } = await supabase
+    .from("profiles")
+    .select("*")
+    .eq("slug", slug)
+    .single();
 
-const DEMO_PROFILE: Profile = {
-  id: "demo-001",
-  display_name: "Demo User",
-  slug: "demo",
-  links: [
-    { title: "My Portfolio", url: "https://tiffanyarnold.github.io/" },
-    {
-      title: "My LinkedIn",
-      url: "https://www.linkedin.com/in/tiffanyoarnold/",
-    },
-    {
-      title: "My YouTube Channel",
-      url: "https://www.youtube.com/@NewFans",
-    },
-    { title: "GitHub Projects", url: "https://github.com/tiffanyarnold" },
-    {
-      title: "Contact Me",
-      url: "https://pursuit-core.slack.com/team/U01F534E27P",
-    },
-  ],
-  created_at: new Date().toISOString(),
-};
+  if (error || !data) return null;
 
-function readProfiles(): Map<string, Profile> {
-  const profiles = new Map<string, Profile>();
-
-  // Always include demo profile
-  profiles.set("demo", DEMO_PROFILE);
-
-  try {
-    if (fs.existsSync(DATA_FILE)) {
-      const raw = fs.readFileSync(DATA_FILE, "utf-8");
-      const data: Record<string, Profile> = JSON.parse(raw);
-      for (const [key, value] of Object.entries(data)) {
-        profiles.set(key, value);
-      }
-    }
-  } catch {
-    // If file is corrupted, start fresh (demo profile still available)
-  }
-
-  return profiles;
+  return {
+    id: data.id,
+    display_name: data.display_name,
+    slug: data.slug,
+    links: data.links as { title: string; url: string }[],
+    created_at: data.created_at,
+  };
 }
 
-function writeProfiles(profiles: Map<string, Profile>): void {
-  const data: Record<string, Profile> = {};
-  for (const [key, value] of profiles.entries()) {
-    if (key !== "demo") {
-      data[key] = value;
-    }
-  }
-  fs.writeFileSync(DATA_FILE, JSON.stringify(data, null, 2), "utf-8");
+export async function isSlugTaken(slug: string): Promise<boolean> {
+  const supabase = getSupabaseServiceClient();
+  const { data } = await supabase
+    .from("profiles")
+    .select("id")
+    .eq("slug", slug)
+    .single();
+
+  return !!data;
 }
 
-export function getProfile(slug: string): Profile | null {
-  const profiles = readProfiles();
-  return profiles.get(slug) || null;
-}
-
-export function isSlugTaken(slug: string): boolean {
-  const profiles = readProfiles();
-  return profiles.has(slug);
-}
-
-export function createProfile(
+export async function createProfile(
   display_name: string,
   slug: string,
   links: { title: string; url: string }[]
-): Profile {
-  const profiles = readProfiles();
-  const profile: Profile = {
-    id: `profile-${Date.now()}`,
-    display_name,
-    slug,
-    links,
-    created_at: new Date().toISOString(),
+): Promise<Profile> {
+  const supabase = getSupabaseServiceClient();
+  const { data, error } = await supabase
+    .from("profiles")
+    .insert({
+      display_name,
+      slug,
+      links,
+    })
+    .select()
+    .single();
+
+  if (error || !data) {
+    throw new Error(error?.message || "Failed to create profile");
+  }
+
+  return {
+    id: data.id,
+    display_name: data.display_name,
+    slug: data.slug,
+    links: data.links as { title: string; url: string }[],
+    created_at: data.created_at,
   };
-  profiles.set(slug, profile);
-  writeProfiles(profiles);
-  return profile;
+}
+
+export async function deleteProfile(slug: string): Promise<boolean> {
+  const supabase = getSupabaseServiceClient();
+  const { error } = await supabase
+    .from("profiles")
+    .delete()
+    .eq("slug", slug);
+
+  if (error) {
+    throw new Error(error.message || "Failed to delete profile");
+  }
+
+  return true;
 }
 
 export function validateUrl(url: string): boolean {
