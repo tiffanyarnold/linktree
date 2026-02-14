@@ -8,5 +8,5 @@ export interface Profile {
   display_name: string;
   slug: string;
   links: LinkItem[];
-  created_at: string;
+  created_at: string | null;
 }

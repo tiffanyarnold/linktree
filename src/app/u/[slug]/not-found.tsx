@@ -1,7 +1,13 @@
+"use client";
+
 import Link from "next/link";
+import { useParams } from "next/navigation";
 import { Asterisk, Home, Search } from "lucide-react";
 
 export default function NotFound() {
+  const params = useParams();
+  const slug = (params?.slug as string) || "";
+
   return (
     <div className="min-h-screen bg-off-white flex flex-col items-center justify-center px-6">
       <div className="max-w-md w-full text-center animate-fade-in">
@@ -20,7 +26,7 @@ export default function NotFound() {
 
         <div className="flex flex-col sm:flex-row gap-3 justify-center">
           <Link
-            href="/create"
+            href={slug ? `/create?slug=${encodeURIComponent(slug)}` : "/create"}
             className="inline-flex items-center justify-center gap-2 bg-dark-green text-white font-semibold text-base py-3.5 px-8 rounded-full hover:bg-dark-green/90 active:scale-95 transition-all"
           >
             <Asterisk className="w-4 h-4" strokeWidth={2.5} />

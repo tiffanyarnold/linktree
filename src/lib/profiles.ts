@@ -1,8 +1,8 @@
 import { Profile } from "./types";
-import { getSupabaseServiceClient } from "./supabase";
+import { getSupabaseClient, getSupabaseServiceClient } from "./supabase";
 
 export async function getProfile(slug: string): Promise<Profile | null> {
-  const supabase = getSupabaseServiceClient();
+  const supabase = getSupabaseClient();
   const { data, error } = await supabase
     .from("profiles")
     .select("*")
@@ -21,7 +21,7 @@ export async function getProfile(slug: string): Promise<Profile | null> {
 }
 
 export async function isSlugTaken(slug: string): Promise<boolean> {
-  const supabase = getSupabaseServiceClient();
+  const supabase = getSupabaseClient();
   const { data } = await supabase
     .from("profiles")
     .select("id")
@@ -76,8 +76,8 @@ export async function deleteProfile(slug: string): Promise<boolean> {
 
 export function validateUrl(url: string): boolean {
   try {
-    new URL(url);
-    return true;
+    const parsed = new URL(url);
+    return parsed.protocol === "https:" || parsed.protocol === "http:";
   } catch {
     return false;
   }

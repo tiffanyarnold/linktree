@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Bricolage_Grotesque, Manrope } from "next/font/google";
 import "./globals.css";
-import Footer from "@/components/footer";
+
 
 const bricolage = Bricolage_Grotesque({
   subsets: ["latin"],
@@ -27,12 +27,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en">
       <body
         className={`${bricolage.variable} ${manrope.variable} font-sans antialiased`}
       >
         <main className="min-h-screen">{children}</main>
-        <Footer />
       </body>
     </html>
   );

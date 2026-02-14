@@ -2,11 +2,43 @@ import { getProfile } from "@/lib/profiles";
 import { notFound } from "next/navigation";
 import { ExternalLink, Asterisk } from "lucide-react";
 import Link from "next/link";
+import type { Metadata } from "next";
 
 export const dynamic = "force-dynamic";
 
 interface PageProps {
   params: { slug: string };
+}
+
+export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+  const profile = await getProfile(params.slug);
+
+  if (!profile) {
+    return {
+      title: "Profile Not Found | Linktree",
+      description: "This profile does not exist.",
+    };
+  }
+
+  const linkCount = profile.links.length;
+  const description = `Check out ${profile.display_name}'s links — ${linkCount} link${linkCount !== 1 ? "s" : ""} to explore.`;
+  const title = `${profile.display_name} | Linktree`;
+
+  return {
+    title,
+    description,
+    openGraph: {
+      title,
+      description,
+      type: "profile",
+      url: `/u/${profile.slug}`,
+    },
+    twitter: {
+      card: "summary",
+      title,
+      description,
+    },
+  };
 }
 
 export default async function PublicProfilePage({ params }: PageProps) {
